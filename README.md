@@ -5,7 +5,7 @@ mit Prinzipien (Schwerpunkt Ray Dalio), Zitaten, Gewohnheiten, Kalender, Abend-R
 Analytics und einem KI-gestützten Jahresrückblick.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui-Komponenten (Radix) ·
-Prisma 6 · PostgreSQL · NextAuth (Auth.js v5) · Recharts · FullCalendar · Claude API
+Prisma 6 · PostgreSQL · NextAuth (Auth.js v5) · Recharts · FullCalendar · OpenAI API
 
 ---
 
@@ -14,7 +14,7 @@ Prisma 6 · PostgreSQL · NextAuth (Auth.js v5) · Recharts · FullCalendar · C
 ```bash
 npm install                 # installiert Abhängigkeiten + generiert den Prisma-Client
 cp .env.example .env        # AUTH_SECRET setzen: openssl rand -base64 32
-docker compose up -d        # PostgreSQL starten (oder Neon-URLs in .env eintragen)
+docker compose up -d        # PostgreSQL starten (oder Supabase-URLs in .env eintragen)
 npm run db:deploy           # Migrationen anwenden
 npm run db:seed             # optional: Demo-Daten (150 Tage Historie)
 npm run dev                 # http://localhost:3000
@@ -23,8 +23,8 @@ npm run dev                 # http://localhost:3000
 Demo-Login nach dem Seed: **demo@lifeos.app / demo1234**.
 Neue Konten bekommen automatisch eine Starter-Bibliothek (Dalio-Prinzipien, Zitate, 4 Gewohnheiten).
 
-Für die **KI-Zusammenfassung** im Jahresrückblick `ANTHROPIC_API_KEY` setzen
-(Modell: `claude-opus-5-5`). Ohne Key funktioniert alles andere normal.
+Für die **KI-Zusammenfassung** im Jahresrückblick `OPENAI_API_KEY` setzen
+(Modell: `gpt-6.2-astra`, änderbar über `OPENAI_MODEL`). Ohne Key funktioniert alles andere normal.
 
 | Script | Zweck |
 |---|---|
@@ -38,11 +38,15 @@ Für die **KI-Zusammenfassung** im Jahresrückblick `ANTHROPIC_API_KEY` setzen
 ## Deployment auf Vercel
 
 1. Projekt auf [vercel.com](https://vercel.com) aus dem GitHub-Repo importieren (Framework: Next.js, sonst nichts ändern).
-2. Unter **Storage** eine **Neon**-Datenbank anlegen (Region Frankfurt) und mit dem Projekt verbinden.
-   Das setzt `DATABASE_URL` und `DATABASE_URL_UNPOOLED` automatisch.
-3. Unter **Settings → Environment Variables** eintragen: `AUTH_SECRET` (neuer Zufallswert),
-   `ALLOW_REGISTRATION=true`, optional `ANTHROPIC_API_KEY`.
-4. **Deploy**. Der Build (`vercel-build`) führt `prisma migrate deploy` aus und legt die Tabellen an.
+2. Auf [supabase.com](https://supabase.com) ein Projekt anlegen (Region Frankfurt, `eu-central-1`).
+   Unter **Connect → ORMs → Prisma** stehen die beiden Connection-Strings.
+3. In Vercel unter **Settings → Environment Variables** eintragen:
+   - `DATABASE_URL`: Transaction Pooler (Port 6543, mit `?pgbouncer=true`)
+   - `DIRECT_URL`: Session Pooler (Port 5432). Nicht die „Direct connection“, die ist nur über IPv6 erreichbar.
+   - `AUTH_SECRET` (neuer Zufallswert), `ALLOW_REGISTRATION=true`, optional `OPENAI_API_KEY`
+   Die Variablen der Supabase-Vercel-Integration (`POSTGRES_PRISMA_URL` …) werden nicht verwendet.
+4. **Deploy**. Der Build (`vercel-build`) führt `prisma migrate deploy` aus, legt die Tabellen an und
+   aktiviert Row Level Security, damit die Supabase-Data-API sie nicht öffentlich ausliefert.
 5. Unter `/register` das eigene Konto anlegen, dann `ALLOW_REGISTRATION=false` setzen und neu deployen.
 
 Die Funktionen laufen in Frankfurt (`vercel.json`), nah an der Datenbank. Jeder Push auf `main` deployt automatisch.

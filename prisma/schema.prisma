@@ -8,10 +8,10 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // Gepoolte Verbindung für die App (Neon: "-pooler"-Host), direkte Verbindung für Migrationen.
-  // Die Vercel-Neon-Integration setzt beide Variablen automatisch.
+  // Supabase: DATABASE_URL = Transaction Pooler (Port 6543, mit ?pgbouncer=true) für die App,
+  // DIRECT_URL = Session Pooler (Port 5432) für Migrationen. Lokal mit Docker: beide gleich.
   url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  directUrl = env("DIRECT_URL")
 }
 
 // ───────────────────────────── Auth / Nutzer ─────────────────────────────

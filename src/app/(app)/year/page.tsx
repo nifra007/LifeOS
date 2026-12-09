@@ -111,7 +111,7 @@ export default function YearReviewPage() {
               </Button>
             </CardHeader>
             <CardContent>
-              {generating && !data.ai && <p className="text-sm text-muted-foreground">Claude liest dein Jahr – das kann bis zu einer Minute dauern.</p>}
+              {generating && !data.ai && <p className="text-sm text-muted-foreground">Die KI liest dein Jahr – das kann bis zu einer Minute dauern.</p>}
               {data.ai ? (
                 <Markdown content={data.ai.content} />
               ) : (
@@ -119,7 +119,7 @@ export default function YearReviewPage() {
                   <p className="text-sm text-muted-foreground">
                     {data.reviewCount === 0
                       ? "Für dieses Jahr liegen noch keine Tagesreviews vor."
-                      : "Erzeuge eine persönliche Auswertung deiner Reviews mit Claude. Benötigt ANTHROPIC_API_KEY auf dem Server."}
+                      : "Erzeuge eine persönliche Auswertung deiner Reviews mit OpenAI. Benötigt OPENAI_API_KEY auf dem Server."}
                   </p>
                 )
               )}

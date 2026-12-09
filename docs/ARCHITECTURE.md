@@ -84,8 +84,8 @@ Browser (SWR) ──fetch──▶ Route Handler (/api/*) ──▶ route()-Wrap
   `/api/analytics?days=…`, `/api/year-review?year=…`.
 - **Auth:** NextAuth v5, Credentials-Provider (bcrypt), JWT-Sessions (30 Tage). `proxy.ts` leitet nicht
   angemeldete Nutzer auf `/login`; API-Routen antworten mit 401.
-- **KI:** `lib/services/year.ts` sendet alle Reviews des Jahres + Kennzahlen an Claude (`claude-opus-5-5`,
-  Streaming, adaptive Thinking mit `effort: medium`, serverseitige Refusal-Fallbacks) und speichert das
+- **KI:** `lib/services/year.ts` sendet alle Reviews des Jahres + Kennzahlen an OpenAI (Responses API,
+  Standardmodell `gpt-6.2-astra`, über `OPENAI_MODEL` änderbar) und speichert das
   Ergebnis in `YearSummary`.
 
 ### API-Übersicht

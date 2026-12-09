@@ -2,7 +2,7 @@
 
 Persönliches Life-Management-System: Next.js 16 (App Router, `src/`), React 19, TypeScript, Tailwind 4,
 Prisma 6 + PostgreSQL, Auth.js v5 (Credentials, JWT), SWR, Recharts, FullCalendar. UI-Texte auf Deutsch.
-Deployment: Vercel (Region `fra1`) + Neon Postgres. Architektur: `docs/ARCHITECTURE.md`.
+Deployment: Vercel (Region `fra1`) + Supabase Postgres (über Prisma, nicht über supabase-js). KI: OpenAI. Architektur: `docs/ARCHITECTURE.md`.
 
 ## Befehle
 - `npm run dev` – Entwicklung (http://localhost:3000)
