@@ -1,0 +1,345 @@
+// Life OS – Datenmodell
+// Tagesbezogene Daten werden über einen "dayKey" (YYYY-MM-DD, lokale Zeitzone des Nutzers)
+// adressiert. Dadurch bleiben Tage unabhängig von UTC-Verschiebungen stabil.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Auth / Nutzer ─────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  timezone     String   @default("Europe/Berlin")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tasks          Task[]
+  recurringTasks RecurringTask[]
+  events         CalendarEvent[]
+  reviews        DailyReview[]
+  metrics        DailyMetric[]
+  principles     Principle[]
+  quotes         Quote[]
+  goals          Goal[]
+  habits         Habit[]
+  selections     DailySelection[]
+  yearSummaries  YearSummary[]
+}
+
+// ───────────────────────────── Aufgaben ─────────────────────────────
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Task {
+  id              String    @id @default(cuid())
+  userId          String
+  date            String // YYYY-MM-DD
+  title           String
+  description     String?
+  category        String    @default("Allgemein")
+  priority        Priority  @default(MEDIUM)
+  dueTime         String? // HH:mm
+  completed       Boolean   @default(false)
+  completedAt     DateTime?
+  sortOrder       Int       @default(0)
+  recurringTaskId String?
+  habitId         String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recurringTask RecurringTask? @relation(fields: [recurringTaskId], references: [id], onDelete: SetNull)
+  habit         Habit?         @relation(fields: [habitId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([userId, completed])
+}
+
+enum Frequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model RecurringTask {
+  id          String    @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  category    String    @default("Allgemein")
+  priority    Priority  @default(MEDIUM)
+  dueTime     String?
+  frequency   Frequency
+  interval    Int       @default(1) // alle N Tage/Wochen/Monate/Jahre
+  daysOfWeek  Int[] // 0 = So … 6 = Sa (WEEKLY)
+  dayOfMonth  Int? // 1–31 (MONTHLY/YEARLY), wird auf Monatsende gekappt
+  monthOfYear Int? // 1–12 (YEARLY)
+  startDate   String // YYYY-MM-DD
+  endDate     String?
+  active      Boolean   @default(true)
+  habitId     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habit       Habit?                @relation(fields: [habitId], references: [id], onDelete: SetNull)
+  tasks       Task[]
+  occurrences RecurringOccurrence[]
+
+  @@index([userId, active])
+}
+
+// Merkt sich, für welchen Tag eine Wiederholung bereits erzeugt wurde.
+// So taucht eine gelöschte/verschobene Instanz nicht erneut auf.
+model RecurringOccurrence {
+  recurringTaskId String
+  date            String
+  createdAt       DateTime @default(now())
+
+  recurringTask RecurringTask @relation(fields: [recurringTaskId], references: [id], onDelete: Cascade)
+
+  @@id([recurringTaskId, date])
+}
+
+// ───────────────────────────── Kalender ─────────────────────────────
+
+enum Recurrence {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model CalendarEvent {
+  id            String     @id @default(cuid())
+  userId        String
+  title         String
+  description   String?
+  category      String     @default("Allgemein")
+  color         String     @default("#6366f1")
+  start         DateTime
+  end           DateTime
+  allDay        Boolean    @default(false)
+  recurrence    Recurrence @default(NONE)
+  recurrenceEnd DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, start])
+}
+
+// ───────────────────────────── Tagesreview & Kennzahlen ─────────────────────────────
+
+enum BowelMovement {
+  NONE
+  NORMAL
+  VERY_GOOD
+  DIARRHEA
+  CONSTIPATION
+  MULTIPLE
+}
+
+model DailyReview {
+  id            String         @id @default(cuid())
+  userId        String
+  date          String
+  activities    String?
+  nutrition     String?
+  learning      String?
+  thoughts      String?
+  energy        Int?
+  mood          Int?
+  productivity  Int?
+  sleepQuality  Int?
+  bowel         BowelMovement?
+  bowelNotes    String?
+  symptoms      String[]
+  symptomsNotes String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model DailyMetric {
+  id        String   @id @default(cuid())
+  userId    String
+  date      String
+  water     Float? // Liter
+  steps     Int?
+  weight    Float? // kg
+  bodyFat   Float? // %
+  restingHr Int? // bpm
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+// ───────────────────────────── Prinzipien & Zitate ─────────────────────────────
+
+model Principle {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  description String
+  category    String   @default("Leben")
+  source      String?
+  tags        String[]
+  favorite    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  selections DailySelection[]
+
+  @@index([userId])
+}
+
+model Quote {
+  id        String   @id @default(cuid())
+  userId    String
+  text      String
+  author    String?
+  source    String?
+  tags      String[]
+  favorite  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  selections DailySelection[]
+
+  @@index([userId])
+}
+
+// Prinzip & Zitat des Tages + ob das Morgen-Modal schon gezeigt wurde.
+model DailySelection {
+  id            String    @id @default(cuid())
+  userId        String
+  date          String
+  principleId   String?
+  quoteId       String?
+  morningSeenAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  principle Principle? @relation(fields: [principleId], references: [id], onDelete: SetNull)
+  quote     Quote?     @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, date])
+}
+
+// ───────────────────────────── Ziele ─────────────────────────────
+
+enum GoalLevel {
+  YEAR
+  QUARTER
+  MONTH
+  WEEK
+  DAY
+}
+
+enum GoalStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+  ABANDONED
+}
+
+model Goal {
+  id          String     @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  level       GoalLevel
+  status      GoalStatus @default(NOT_STARTED)
+  progress    Int        @default(0)
+  targetDate  String?
+  parentId    String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent   Goal?  @relation("GoalHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Goal[] @relation("GoalHierarchy")
+
+  @@index([userId, level])
+}
+
+// ───────────────────────────── Gewohnheiten & Streaks ─────────────────────────────
+
+enum HabitCategory {
+  READING
+  LEARNING
+  SPORT
+  NUTRITION
+  CUSTOM
+}
+
+model Habit {
+  id        String        @id @default(cuid())
+  userId    String
+  name      String
+  category  HabitCategory @default(CUSTOM)
+  icon      String        @default("✨")
+  color     String        @default("#6366f1")
+  archived  Boolean       @default(false)
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs           HabitLog[]
+  tasks          Task[]
+  recurringTasks RecurringTask[]
+
+  @@index([userId])
+}
+
+model HabitLog {
+  habitId   String
+  date      String
+  createdAt DateTime @default(now())
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@id([habitId, date])
+}
+
+// ───────────────────────────── Jahresrückblick ─────────────────────────────
+
+model YearSummary {
+  id        String   @id @default(cuid())
+  userId    String
+  year      Int
+  content   String
+  model     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
+}
