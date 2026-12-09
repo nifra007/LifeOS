@@ -5,6 +5,8 @@ import { registerSchema } from "@/lib/validators";
 import { STARTER_PRINCIPLES, STARTER_QUOTES } from "@/lib/seed-data";
 
 export const POST = route(async (req) => {
+  // Nach dem Anlegen des eigenen Kontos ALLOW_REGISTRATION=false setzen, damit sich niemand sonst registriert.
+  if (process.env.ALLOW_REGISTRATION === "false") throw new HttpError(403, "Registrierung ist deaktiviert");
   const data = await parseBody(req, registerSchema);
   const exists = await prisma.user.findUnique({ where: { email: data.email } });
   if (exists) throw new HttpError(409, "Diese E-Mail ist bereits registriert");

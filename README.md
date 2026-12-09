@@ -9,13 +9,13 @@ Prisma 6 · PostgreSQL · NextAuth (Auth.js v5) · Recharts · FullCalendar · C
 
 ---
 
-## Schnellstart
+## Schnellstart (lokal)
 
 ```bash
 npm install                 # installiert Abhängigkeiten + generiert den Prisma-Client
 cp .env.example .env        # AUTH_SECRET setzen: openssl rand -base64 32
-docker compose up -d        # PostgreSQL starten (oder eigene DATABASE_URL eintragen)
-npm run db:push             # Schema in die Datenbank übernehmen
+docker compose up -d        # PostgreSQL starten (oder Neon-URLs in .env eintragen)
+npm run db:deploy           # Migrationen anwenden
 npm run db:seed             # optional: Demo-Daten (150 Tage Historie)
 npm run dev                 # http://localhost:3000
 ```
@@ -23,17 +23,29 @@ npm run dev                 # http://localhost:3000
 Demo-Login nach dem Seed: **demo@lifeos.app / demo1234**.
 Neue Konten bekommen automatisch eine Starter-Bibliothek (Dalio-Prinzipien, Zitate, 4 Gewohnheiten).
 
-Für die **KI-Zusammenfassung** im Jahresrückblick `ANTHROPIC_API_KEY` in `.env` setzen
+Für die **KI-Zusammenfassung** im Jahresrückblick `ANTHROPIC_API_KEY` setzen
 (Modell: `claude-opus-5-5`). Ohne Key funktioniert alles andere normal.
 
 | Script | Zweck |
 |---|---|
 | `npm run dev` / `build` / `start` | Entwicklung / Produktions-Build / Start |
-| `npm run db:push` | Schema synchronisieren (schnell, ohne Migrationsdateien) |
-| `npm run db:migrate` | Migration erzeugen (für Produktion empfohlen) |
-| `npm run db:seed` | Demo-Nutzer + Beispieldaten |
+| `npm run db:migrate -- --name x` | Nach Schemaänderung neue Migration erzeugen |
+| `npm run db:deploy` | Migrationen anwenden |
+| `npm run db:seed` | Demo-Nutzer + Beispieldaten (nicht in Produktion) |
 | `npm run db:studio` | Prisma Studio |
 | `npm run typecheck` / `lint` | Qualitätschecks |
+
+## Deployment auf Vercel
+
+1. Projekt auf [vercel.com](https://vercel.com) aus dem GitHub-Repo importieren (Framework: Next.js, sonst nichts ändern).
+2. Unter **Storage** eine **Neon**-Datenbank anlegen (Region Frankfurt) und mit dem Projekt verbinden.
+   Das setzt `DATABASE_URL` und `DATABASE_URL_UNPOOLED` automatisch.
+3. Unter **Settings → Environment Variables** eintragen: `AUTH_SECRET` (neuer Zufallswert),
+   `ALLOW_REGISTRATION=true`, optional `ANTHROPIC_API_KEY`.
+4. **Deploy**. Der Build (`vercel-build`) führt `prisma migrate deploy` aus und legt die Tabellen an.
+5. Unter `/register` das eigene Konto anlegen, dann `ALLOW_REGISTRATION=false` setzen und neu deployen.
+
+Die Funktionen laufen in Frankfurt (`vercel.json`), nah an der Datenbank. Jeder Push auf `main` deployt automatisch.
 
 ---
 
