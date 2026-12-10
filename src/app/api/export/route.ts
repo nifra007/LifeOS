@@ -6,7 +6,7 @@ import { requireUser, route } from "@/lib/api";
 export const GET = route(async () => {
   const { id } = await requireUser();
   const where = { userId: id };
-  const [tasks, recurringTasks, events, reviews, metrics, principles, quotes, goals, habits] = await Promise.all([
+  const [tasks, recurringTasks, events, reviews, metrics, principles, quotes, informations, goals, habits] = await Promise.all([
     prisma.task.findMany({ where }),
     prisma.recurringTask.findMany({ where }),
     prisma.calendarEvent.findMany({ where }),
@@ -14,11 +14,12 @@ export const GET = route(async () => {
     prisma.dailyMetric.findMany({ where }),
     prisma.principle.findMany({ where }),
     prisma.quote.findMany({ where }),
+    prisma.information.findMany({ where }),
     prisma.goal.findMany({ where }),
     prisma.habit.findMany({ where, include: { logs: true } }),
   ]);
   const body = JSON.stringify(
-    { exportedAt: new Date().toISOString(), tasks, recurringTasks, events, reviews, metrics, principles, quotes, goals, habits },
+    { exportedAt: new Date().toISOString(), tasks, recurringTasks, events, reviews, metrics, principles, quotes, informations, goals, habits },
     null,
     2,
   );

@@ -45,6 +45,7 @@ const EMPTY: ReviewFields = {
   mood: null,
   productivity: null,
   sleepQuality: null,
+  sleepNotes: null,
   bowel: null,
   bowelNotes: null,
   symptoms: [],
@@ -164,6 +165,24 @@ function ReviewForm({ date, review, metric }: { date: string; review: Review | n
       </Card>
 
       <div className="flex flex-col gap-4 lg:col-span-2">
+        {/* Schlaf */}
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Schlaf</CardTitle>
+              <CardDescription>Dauer, Einschlafen, Aufwachen, Träume</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Textarea
+              value={v.sleepNotes ?? ""}
+              onChange={(e) => set("sleepNotes", e.target.value || null)}
+              placeholder="z. B. 23:30–6:45, einmal aufgewacht, Handy vor dem Schlafen"
+              className="min-h-16"
+            />
+          </CardContent>
+        </Card>
+
         {/* Stuhlgang */}
         <Card>
           <CardHeader>
@@ -247,6 +266,7 @@ function pickFields(r: Review): ReviewFields {
     mood: r.mood,
     productivity: r.productivity,
     sleepQuality: r.sleepQuality,
+    sleepNotes: r.sleepNotes,
     bowel: r.bowel,
     bowelNotes: r.bowelNotes,
     symptoms: r.symptoms,

@@ -4,6 +4,7 @@ import {
   CompassIcon,
   FlameIcon,
   LayoutDashboardIcon,
+  LibraryIcon,
   LineChartIcon,
   MoonStarIcon,
   QuoteIcon,
@@ -11,6 +12,7 @@ import {
   SettingsIcon,
   SparklesIcon,
   TargetIcon,
+  WandSparklesIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,6 +30,7 @@ export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: "/today", label: "Heute", icon: CircleCheckBigIcon, shortcut: "G T" },
       { href: "/calendar", label: "Kalender", icon: CalendarDaysIcon, shortcut: "G K" },
       { href: "/review", label: "Abend-Review", icon: MoonStarIcon, shortcut: "G R" },
+      { href: "/import", label: "KI-Import", icon: WandSparklesIcon },
     ],
   },
   {
@@ -43,6 +46,7 @@ export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: "/principles", label: "Prinzipien", icon: CompassIcon },
       { href: "/quotes", label: "Zitate", icon: QuoteIcon },
+      { href: "/information", label: "Informationen", icon: LibraryIcon },
     ],
   },
   {

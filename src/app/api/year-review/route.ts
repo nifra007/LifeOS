@@ -1,7 +1,7 @@
-import OpenAI from "openai";
 import { HttpError, requireUser, route, searchParam } from "@/lib/api";
+import { toHttpError } from "@/lib/ai";
 import { todayKey } from "@/lib/dates";
-import { generateYearSummary, MissingApiKeyError, yearReview } from "@/lib/services/year";
+import { generateYearSummary, yearReview } from "@/lib/services/year";
 
 export const maxDuration = 300;
 
@@ -25,13 +25,6 @@ export const POST = route(async (req) => {
     const s = await generateYearSummary(user.id, year);
     return { content: s.content, createdAt: s.createdAt, model: s.model };
   } catch (err) {
-    if (err instanceof MissingApiKeyError) throw new HttpError(503, "Kein OpenAI API-Key konfiguriert (OPENAI_API_KEY).");
-    if (err instanceof OpenAI.AuthenticationError)
-      throw new HttpError(503, "Kein gültiger OpenAI API-Key konfiguriert (OPENAI_API_KEY).");
-    if (err instanceof OpenAI.RateLimitError) throw new HttpError(429, "KI-Rate-Limit erreicht – bitte später erneut versuchen.");
-    if (err instanceof OpenAI.NotFoundError) throw new HttpError(502, "Das KI-Modell wurde nicht gefunden – OPENAI_MODEL prüfen.");
-    if (err instanceof OpenAI.APIError) throw new HttpError(502, `KI-Fehler (${err.status ?? "?"})`);
-    if (err instanceof Error && !(err instanceof HttpError)) throw new HttpError(400, err.message);
-    throw err;
+    throw toHttpError(err);
   }
 });

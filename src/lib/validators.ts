@@ -74,6 +74,7 @@ export const reviewUpsert = z.object({
   mood: score.optional(),
   productivity: score.optional(),
   sleepQuality: score.optional(),
+  sleepNotes: optText.optional(),
   bowel: z.enum(["NONE", "NORMAL", "VERY_GOOD", "DIARRHEA", "CONSTIPATION", "MULTIPLE"]).nullable().optional(),
   bowelNotes: optText.optional(),
   symptoms: z.array(z.string().max(60)).max(20).optional(),
@@ -108,6 +109,45 @@ export const quoteCreate = z.object({
   favorite: z.boolean().default(false),
 });
 export const quoteUpdate = quoteCreate.partial();
+
+export const informationCreate = z.object({
+  topic: z.string().trim().min(1).max(60).default("Allgemein"),
+  title: z.string().trim().min(1).max(200),
+  content: z.string().trim().min(1).max(20_000),
+  source: optText,
+  tags,
+  favorite: z.boolean().default(false),
+});
+export const informationUpdate = informationCreate.partial();
+
+// KI-Import: was nach der Vorschau tatsächlich gespeichert wird.
+export const importDay = z.object({
+  date: dayKey,
+  energy: score.optional(),
+  mood: score.optional(),
+  productivity: score.optional(),
+  sleepQuality: score.optional(),
+  sleepNotes: optText.optional(),
+  activities: optText.optional(),
+  nutrition: optText.optional(),
+  learning: optText.optional(),
+  thoughts: optText.optional(),
+  symptoms: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  symptomsNotes: optText.optional(),
+  water: z.number().min(0).max(20).nullable().optional(),
+  steps: z.number().int().min(0).max(200_000).nullable().optional(),
+  weight: z.number().min(20).max(400).nullable().optional(),
+  bodyFat: z.number().min(1).max(80).nullable().optional(),
+  restingHr: z.number().int().min(20).max(220).nullable().optional(),
+});
+export const importApply = z.object({
+  principles: z.array(principleCreate).max(500).default([]),
+  quotes: z.array(quoteCreate).max(500).default([]),
+  informations: z.array(informationCreate).max(500).default([]),
+  days: z.array(importDay).max(1000).default([]),
+});
+export type ImportApply = z.infer<typeof importApply>;
+export type ImportDay = z.infer<typeof importDay>;
 
 export const goalCreate = z.object({
   title: z.string().trim().min(1).max(200),

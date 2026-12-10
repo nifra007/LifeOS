@@ -6,6 +6,7 @@ import {
   CalendarIcon,
   CircleCheckIcon,
   CompassIcon,
+  LibraryIcon,
   LoaderIcon,
   MoonStarIcon,
   QuoteIcon,
@@ -24,6 +25,7 @@ const GROUPS: Record<SearchHit["type"], { label: string; icon: React.ElementType
   goal: { label: "Ziele", icon: TargetIcon },
   principle: { label: "Prinzipien", icon: CompassIcon },
   quote: { label: "Zitate", icon: QuoteIcon },
+  information: { label: "Informationen", icon: LibraryIcon },
   event: { label: "Kalender", icon: CalendarIcon },
 };
 

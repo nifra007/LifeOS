@@ -7,9 +7,12 @@ import type {
   DailyMetric,
   Principle,
   Quote,
+  Information,
   Goal,
   Habit,
 } from "@prisma/client";
+import type { z } from "zod";
+import type { informationCreate, ImportDay, principleCreate, quoteCreate } from "@/lib/validators";
 
 type Jsonify<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K] };
 
@@ -23,6 +26,18 @@ export type Review = Jsonify<DailyReview>;
 export type Metric = Jsonify<DailyMetric>;
 export type PrincipleT = Jsonify<Principle>;
 export type QuoteT = Jsonify<Quote>;
+export type InformationT = Jsonify<Information>;
+
+/** Vorschau des KI-Imports: duplicate/existing markieren, was es schon gibt. */
+export interface ImportDraft {
+  principles: (z.infer<typeof principleCreate> & { duplicate: boolean })[];
+  quotes: (z.infer<typeof quoteCreate> & { duplicate: boolean })[];
+  informations: (z.infer<typeof informationCreate> & { duplicate: boolean })[];
+  days: (ImportDay & { existing: boolean })[];
+  notes: string | null;
+  skipped: number;
+  model: string;
+}
 export type GoalT = Jsonify<Goal>;
 
 export interface StreakInfo {

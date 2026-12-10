@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
 export interface SearchHit {
-  type: "task" | "review" | "goal" | "principle" | "quote" | "event" | "recurring";
+  type: "task" | "review" | "goal" | "principle" | "quote" | "information" | "event" | "recurring";
   id: string;
   title: string;
   subtitle?: string;
@@ -20,7 +20,7 @@ function snippet(text: string | null | undefined, q: string, len = 90) {
 
 export async function globalSearch(userId: string, q: string): Promise<SearchHit[]> {
   const take = 6;
-  const [tasks, recurring, reviews, goals, principles, quotes, events] = await Promise.all([
+  const [tasks, recurring, reviews, goals, principles, quotes, informations, events] = await Promise.all([
     prisma.task.findMany({
       where: { userId, OR: [{ title: ci(q) }, { description: ci(q) }, { category: ci(q) }] },
       orderBy: { date: "desc" },
@@ -35,6 +35,7 @@ export async function globalSearch(userId: string, q: string): Promise<SearchHit
           { nutrition: ci(q) },
           { learning: ci(q) },
           { thoughts: ci(q) },
+          { sleepNotes: ci(q) },
           { symptomsNotes: ci(q) },
           { bowelNotes: ci(q) },
         ],
@@ -49,6 +50,10 @@ export async function globalSearch(userId: string, q: string): Promise<SearchHit
     }),
     prisma.quote.findMany({
       where: { userId, OR: [{ text: ci(q) }, { author: ci(q) }, { source: ci(q) }, { tags: { has: q } }] },
+      take,
+    }),
+    prisma.information.findMany({
+      where: { userId, OR: [{ title: ci(q) }, { content: ci(q) }, { topic: ci(q) }, { tags: { has: q } }] },
       take,
     }),
     prisma.calendarEvent.findMany({
@@ -71,7 +76,7 @@ export async function globalSearch(userId: string, q: string): Promise<SearchHit
       type: "review" as const,
       id: r.id,
       title: `Review vom ${r.date}`,
-      subtitle: snippet([r.activities, r.learning, r.thoughts, r.nutrition, r.symptomsNotes].find((x) => x?.toLowerCase().includes(q.toLowerCase())), q),
+      subtitle: snippet([r.activities, r.learning, r.thoughts, r.nutrition, r.sleepNotes, r.symptomsNotes].find((x) => x?.toLowerCase().includes(q.toLowerCase())), q),
       href: `/review?date=${r.date}`,
     })),
     ...goals.map((g) => ({ type: "goal" as const, id: g.id, title: g.title, subtitle: `${g.progress}%`, href: `/goals?focus=${g.id}` })),
@@ -88,6 +93,13 @@ export async function globalSearch(userId: string, q: string): Promise<SearchHit
       title: `„${x.text.slice(0, 80)}${x.text.length > 80 ? "…" : ""}“`,
       subtitle: x.author ?? undefined,
       href: `/quotes?q=${encodeURIComponent(x.text.slice(0, 30))}`,
+    })),
+    ...informations.map((i) => ({
+      type: "information" as const,
+      id: i.id,
+      title: i.title,
+      subtitle: `${i.topic} · ${snippet(i.content, q, 60) ?? ""}`,
+      href: `/information?q=${encodeURIComponent(i.title)}`,
     })),
     ...events.map((e) => ({
       type: "event" as const,

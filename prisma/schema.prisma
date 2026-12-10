@@ -32,6 +32,7 @@ model User {
   metrics        DailyMetric[]
   principles     Principle[]
   quotes         Quote[]
+  informations   Information[]
   goals          Goal[]
   habits         Habit[]
   selections     DailySelection[]
@@ -172,6 +173,7 @@ model DailyReview {
   mood          Int?
   productivity  Int?
   sleepQuality  Int?
+  sleepNotes    String?
   bowel         BowelMovement?
   bowelNotes    String?
   symptoms      String[]
@@ -236,6 +238,24 @@ model Quote {
   selections DailySelection[]
 
   @@index([userId])
+}
+
+// Wissen, das weder Prinzip noch Zitat ist (z. B. zu Ernährung), nach Themen gruppiert.
+model Information {
+  id        String   @id @default(cuid())
+  userId    String
+  topic     String   @default("Allgemein")
+  title     String
+  content   String
+  source    String?
+  tags      String[]
+  favorite  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, topic])
 }
 
 // Prinzip & Zitat des Tages + ob das Morgen-Modal schon gezeigt wurde.

@@ -1,8 +1,8 @@
 # Life OS
 
 Persönliches **Life Management System**, **Daily Performance Tracker** und **Ziele-Dashboard** –
-mit Prinzipien (Schwerpunkt Ray Dalio), Zitaten, Gewohnheiten, Kalender, Abend-Review,
-Analytics und einem KI-gestützten Jahresrückblick.
+mit Prinzipien (Schwerpunkt Ray Dalio), Zitaten, Informationen, Gewohnheiten, Kalender, Abend-Review,
+Analytics, KI-Import aus PDF oder Text und einem KI-gestützten Jahresrückblick.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui-Komponenten (Radix) ·
 Prisma 6 · PostgreSQL · NextAuth (Auth.js v5) · Recharts · FullCalendar · OpenAI API
@@ -62,14 +62,16 @@ Die Funktionen laufen in Frankfurt (`vercel.json`), nah an der Datenbank. Jeder 
 | **Daily Checklist** | Pro Tag eigene Liste; Titel, Beschreibung, Kategorie, Priorität (P1–P4), Uhrzeit; abhaken, bearbeiten, löschen, duplizieren, verschieben (morgen / +1 Woche / Datum); Quick-Add mit Kürzeln `!1` und `#Kategorie`; Erfüllungsquote Tag/Woche/Monat/Jahr |
 | **Wiederholungen** | Daily / Weekly (Wochentage) / Monthly (Tag, Monatsende-sicher) / Yearly, mit Intervall („alle 2 Wochen“), Start/Ende, Aktiv-Schalter, optional verknüpft mit einer Gewohnheit. Fällige Aufgaben landen automatisch in der Checkliste |
 | **Kalender** | Tag / Woche / Monat (FullCalendar), Termine mit Zeit, Beschreibung, Farbe, Kategorie, ganztägig, Wiederholung (täglich…jährlich, optional bis Datum), Drag & Drop / Resize, Klick zum Anlegen |
-| **Evening Review** | Aktivitäten, Ernährung, Lernen, Gedanken (Freitext), Energie/Stimmung/Produktivität/Schlaf (1–10), Stuhlgang (6 Optionen + Notiz), Symptome (Mehrfachauswahl + Freitext), Kennzahlen (Wasser, Schritte, Gewicht, Körperfett, Ruhepuls) – **Autosave** |
+| **Evening Review** | Aktivitäten, Ernährung, Lernen, Gedanken (Freitext), Energie/Stimmung/Produktivität/Schlaf (1–10), Schlaf-Notizen, Stuhlgang (6 Optionen + Notiz), Symptome (Mehrfachauswahl + Freitext), Kennzahlen (Wasser, Schritte, Gewicht, Körperfett, Ruhepuls) – **Autosave** |
 | **Prinzipien** | CRUD, Kategorie, Tags, Quelle, Favoriten, Suche, Filter (Kategorie/Tag) |
 | **Zitate** | CRUD, Autor, Quelle, Tags, Favoriten, Suche, Filter (Autor/Tag) |
+| **Informationen** | Wissen, das weder Prinzip noch Zitat ist (z. B. Ernährung), nach Themengruppen sortiert; CRUD, Markdown, Tags, Favoriten, Suche, Filter (Thema/Tag) |
+| **KI-Import** | PDF (max. 4 MB) hochladen und/oder Text eingeben → die KI sortiert Prinzipien, Zitate, Performance-Tracking pro Tag (inkl. Schlaf) und Informationen. Vorschau mit Häkchen, Duplikate sind abgewählt; Bewertungen/Kennzahlen ersetzen, Texte werden ergänzt. Auch über Einstellungen → Daten erreichbar |
 | **Ziele** | Jahres-, Quartals-, Monats-, Wochen-, Tagesziele; Status, Fortschritt (Slider), Zieltermin; Zielhierarchie als Baum (zyklensicher), Ebenen-Übersicht |
 | **Gewohnheiten** | Streaks (aktuell, Bestwert, 30-Tage-Quote), Heatmap der letzten 17 Wochen (klickbar), Kategorien Lesen/Lernen/Sport/Ernährung/Eigene |
 | **Analytics** | 7/30/90/365 Tage: Energie, Stimmung, Produktivität, Schlaf, Checklisten-Erfüllung, Gewohnheiten, Schritte, Gewicht; Vergleich zum Vorzeitraum; Korrelationen (z. B. Schlaf → Energie); Tabellenansicht |
 | **Jahresrückblick** | Durchschnittswerte, Monatsverlauf, häufigste Aktivitäten, meist erledigte Aufgaben, beste/schwierigste Tage, Lern-Highlights, Erkenntnisse, Jahresziele + **KI-Zusammenfassung** („Was lief gut? Wo gibt es Potenzial? Welche Muster fallen auf?“) |
-| **Globale Suche** | `⌘K` / `Strg+K` / `/` – über Aufgaben, Wiederholungen, Reviews, Ziele, Prinzipien, Zitate, Termine + Navigation |
+| **Globale Suche** | `⌘K` / `Strg+K` / `/` – über Aufgaben, Wiederholungen, Reviews, Ziele, Prinzipien, Zitate, Informationen, Termine + Navigation |
 | **Sonstiges** | Dark/Light/System, Mobile-Tabbar, Tastaturkürzel (`g d`, `g t`, `g k`, `g r`, `g z`, `g a`), JSON-Export, Zeitzone |
 
 Details zu Architektur, Datenmodell und Design: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.

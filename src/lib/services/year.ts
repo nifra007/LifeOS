@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import { aiModel, openai, responseText } from "@/lib/ai";
 import { prisma } from "@/lib/prisma";
 import { dailySeries, summarize } from "./analytics";
 
@@ -92,12 +92,6 @@ export async function yearReview(userId: string, year: number) {
   };
 }
 
-// Über OPENAI_MODEL austauschbar, z. B. "gpt-6.2-sol" für geringere Kosten.
-const DEFAULT_MODEL = "gpt-6.2-astra";
-
-/** Fehlt der Key, gibt es eine klare Meldung statt eines SDK-Fehlers. */
-export class MissingApiKeyError extends Error {}
-
 const SYSTEM_PROMPT = `Du bist ein nachdenklicher, ehrlicher Performance-Coach. Du analysierst das persönliche Tagebuch
 (Tagesreviews) eines Menschen über ein Jahr. Der Nutzer orientiert sich stark an Ray Dalios "Principles"
 (Realität akzeptieren, Pain + Reflection = Progress, 5-Schritte-Prozess, radikale Offenheit).
@@ -134,6 +128,7 @@ export async function generateYearSummary(userId: string, year: number) {
       r.nutrition && `Ernährung: ${r.nutrition}`,
       r.learning && `Gelernt: ${r.learning}`,
       r.thoughts && `Gedanken: ${r.thoughts}`,
+      r.sleepNotes && `Schlaf-Notizen: ${r.sleepNotes}`,
       r.symptoms.length > 0 && `Symptome: ${r.symptoms.join(", ")}`,
       r.symptomsNotes && `Symptom-Notizen: ${r.symptomsNotes}`,
     ]
@@ -149,28 +144,14 @@ export async function generateYearSummary(userId: string, year: number) {
     jahresziele: data.yearGoals,
   };
 
-  if (!process.env.OPENAI_API_KEY) throw new MissingApiKeyError();
-
-  const client = new OpenAI();
-  const response = await client.responses.create({
-    model: process.env.OPENAI_MODEL || DEFAULT_MODEL,
+  const response = await openai().responses.create({
+    model: aiModel(),
     // Reasoning-Modelle verbrauchen einen Teil davon fürs Nachdenken.
     max_output_tokens: 16000,
     instructions: SYSTEM_PROMPT,
     input: `Jahr: ${year}\n\nKennzahlen (JSON):\n${JSON.stringify(stats, null, 1)}\n\nTagesreviews (${reviews.length} Tage):\n${lines.join("\n")}`,
   });
-
-  const refused = response.output.some(
-    (item) => item.type === "message" && item.content.some((c) => c.type === "refusal"),
-  );
-  if (refused || response.incomplete_details?.reason === "content_filter") {
-    throw new Error("Die KI konnte für diese Daten keine Zusammenfassung erstellen.");
-  }
-  if (response.incomplete_details?.reason === "max_output_tokens") {
-    throw new Error("Die Antwort der KI wurde abgeschnitten – bitte erneut versuchen.");
-  }
-  const content = response.output_text.trim();
-  if (!content) throw new Error("Leere Antwort der KI.");
+  const content = responseText(response);
 
   return prisma.yearSummary.upsert({
     where: { userId_year: { userId, year } },

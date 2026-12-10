@@ -4,7 +4,8 @@ import useSWR from "swr";
 import { useTheme } from "next-themes";
 import { signOut } from "next-auth/react";
 import { toast } from "sonner";
-import { DownloadIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import Link from "next/link";
+import { DownloadIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, WandSparklesIcon } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -70,10 +71,15 @@ export default function SettingsPage() {
           <CardHeader>
             <div>
               <CardTitle>Daten</CardTitle>
-              <CardDescription>Deine Daten gehören dir – vollständiger JSON-Export.</CardDescription>
+              <CardDescription>Deine Daten gehören dir – KI-Import aus PDF oder Text und vollständiger JSON-Export.</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link href="/import">
+                <WandSparklesIcon /> Daten importieren (KI)
+              </Link>
+            </Button>
             <Button variant="outline" asChild>
               <a href="/api/export">
                 <DownloadIcon /> Export herunterladen

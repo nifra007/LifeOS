@@ -46,9 +46,10 @@ src/
 | `RecurringTask` | Wiederholungsregel | frequency (DAILY/WEEKLY/MONTHLY/YEARLY), interval, daysOfWeek[], dayOfMonth, monthOfYear, startDate, endDate, active |
 | `RecurringOccurrence` | „Für Tag X bereits erzeugt“ | (recurringTaskId, date) als PK |
 | `CalendarEvent` | Termin | start, end, allDay, color, category, recurrence, recurrenceEnd |
-| `DailyReview` | Abend-Review | Freitexte, energy/mood/productivity/sleepQuality (1–10), bowel (Enum), symptoms[] |
+| `DailyReview` | Abend-Review | Freitexte, energy/mood/productivity/sleepQuality (1–10), sleepNotes, bowel (Enum), symptoms[] |
 | `DailyMetric` | Kennzahlen | water, steps, weight, bodyFat, restingHr |
 | `Principle` / `Quote` | Wissensbasis | tags[], favorite, category/author, source |
+| `Information` | Sonstiges Wissen | topic (Themengruppe), title, content (Markdown), source, tags[], favorite |
 | `DailySelection` | Prinzip & Zitat des Tages | principleId, quoteId, morningSeenAt (Modal 1×/Tag) |
 | `Goal` | Ziel | level (YEAR…DAY), status, progress, targetDate, parentId (Hierarchie) |
 | `Habit` / `HabitLog` | Gewohnheit / erledigter Tag | category, icon, color / (habitId, date) |
@@ -84,9 +85,12 @@ Browser (SWR) ──fetch──▶ Route Handler (/api/*) ──▶ route()-Wrap
   `/api/analytics?days=…`, `/api/year-review?year=…`.
 - **Auth:** NextAuth v5, Credentials-Provider (bcrypt), JWT-Sessions (30 Tage). `proxy.ts` leitet nicht
   angemeldete Nutzer auf `/login`; API-Routen antworten mit 401.
-- **KI:** `lib/services/year.ts` sendet alle Reviews des Jahres + Kennzahlen an OpenAI (Responses API,
-  Standardmodell `gpt-6.2-astra`, über `OPENAI_MODEL` änderbar) und speichert das
-  Ergebnis in `YearSummary`.
+- **KI:** `lib/ai.ts` kapselt den OpenAI-Client (Responses API, Standardmodell `gpt-6.2-astra`, über
+  `OPENAI_MODEL` änderbar) und übersetzt API-Fehler in verständliche Meldungen.
+  - `lib/services/year.ts` sendet alle Reviews des Jahres + Kennzahlen und speichert das Ergebnis in `YearSummary`.
+  - `lib/services/import.ts` schickt PDF (als `input_file`) und Text mit einem strikten JSON-Schema
+    (Structured Outputs). Die Antwort wird mit denselben Zod-Schemas wie die API geprüft, Duplikate und bereits
+    vorhandene Tage werden markiert. Gespeichert wird erst nach der Vorschau, in einer Transaktion.
 
 ### API-Übersicht
 
@@ -97,7 +101,8 @@ Browser (SWR) ──fetch──▶ Route Handler (/api/*) ──▶ route()-Wrap
 | `GET/POST /api/recurring` · `PATCH/DELETE /api/recurring/:id` | Wiederholungsregeln |
 | `GET /api/events?start=&end=` · `POST` · `PATCH/DELETE /api/events/:id` | Termine |
 | `GET /api/reviews?date=` · `PUT /api/reviews` · `PUT /api/metrics` | Review + Kennzahlen (Upsert, Teil-Updates) |
-| `GET/POST /api/principles` · `/api/quotes` (+ `/:id`) | Wissensbasis |
+| `GET/POST /api/principles` · `/api/quotes` · `/api/information` (+ `/:id`) | Wissensbasis |
+| `POST /api/import/analyze` (multipart: `text`, `file`) · `POST /api/import/apply` | KI-Import: Vorschau erzeugen · Auswahl speichern |
 | `GET/POST /api/goals` · `PATCH/DELETE /api/goals/:id` | Ziele (zyklensichere Hierarchie) |
 | `GET/POST /api/habits` · `POST /api/habits/:id/toggle` | Gewohnheiten + Streaks |
 | `GET/POST /api/daily` | Prinzip/Zitat des Tages, Modal gesehen, neu würfeln |
