@@ -6,8 +6,16 @@ import { PRINCIPLE_CATEGORIES } from "@/lib/constants";
 import { importDay, informationCreate, principleCreate, quoteCreate, type ImportApply, type ImportDay } from "@/lib/validators";
 import type { ImportDraft } from "@/lib/types";
 
-export const MAX_PDF_BYTES = 4 * 1024 * 1024; // Vercel erlaubt max. 4,5 MB pro Request
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // PDF + Bilder zusammen; Vercel erlaubt max. 4,5 MB pro Request
 export const MAX_TEXT_CHARS = 100_000;
+export const MAX_IMAGES = 10;
+export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
+export interface ImportAttachment {
+  name: string;
+  mime: string;
+  base64: string;
+}
 
 // ───────────────────────────── Antwortformat der KI ─────────────────────────────
 // Strict Structured Outputs: jedes Feld ist Pflicht, "leer" wird als null bzw. [] geliefert.
@@ -56,7 +64,7 @@ const SCHEMA = obj({
 
 function systemPrompt(today: string, weekday: string, categories: string[], topics: string[]) {
   return `Du bist der Import-Assistent von "Life OS", einem persönlichen Life-Management-System.
-Du bekommst Text und/oder ein PDF des Nutzers und sortierst den Inhalt in diese Bereiche:
+Du bekommst Text, ein PDF und/oder Bilder (z. B. Screenshots) des Nutzers und sortierst den Inhalt in diese Bereiche:
 
 1. principles – Lebens- und Arbeitsprinzipien (Handlungsregeln, Grundsätze, z. B. von Ray Dalio).
    title = kurzer prägnanter Satz, description = Erklärung/Kontext.
@@ -77,8 +85,11 @@ Du bekommst Text und/oder ein PDF des Nutzers und sortierst den Inhalt in diese 
 
 Regeln:
 - Heute ist ${weekday}, ${today}. Relative Angaben ("gestern", "letzten Montag") in YYYY-MM-DD umrechnen.
-  Ein Tagesbericht ohne Datum im freien Text gilt für heute. Im PDF ohne erkennbares Datum keine days anlegen,
-  sondern in notes erwähnen.
+  Ein Tagesbericht ohne Datum im freien Text gilt für heute. Im PDF oder Bild ohne erkennbares Datum keine days
+  anlegen, sondern in notes erwähnen.
+- Screenshots (z. B. Social-Media-Posts, Fotos von Buchseiten): nur den eigentlichen Inhalt auswerten, Bedienelemente,
+  Likes, Hashtags und Hinweise wie "Übersetzung anzeigen" ignorieren. Text in Grafiken des Posts gehört dazu.
+  Der Verfasser eines Posts ist Autor bzw. source (z. B. "Ray Dalio, LinkedIn").
 - Pro Datum höchstens ein Eintrag in days. Felder ohne Angabe sind null bzw. [].
 - Nichts erfinden, nichts weglassen. Lieber eine Information mehr als eine verlorene.
 - Schreibe auf Deutsch; Zitate im Original belassen. Fremdsprachige Prinzipien/Infos ins Deutsche übersetzen.
@@ -123,7 +134,7 @@ const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 export async function analyzeImport(
   user: { id: string; timezone: string },
-  input: { text: string; pdf?: { name: string; base64: string } },
+  input: { text: string; pdf?: ImportAttachment; images?: ImportAttachment[] },
 ): Promise<ImportDraft> {
   const [existingPrinciples, existingQuotes, existingInfos] = await Promise.all([
     prisma.principle.findMany({ where: { userId: user.id }, select: { title: true, category: true } }),
@@ -139,7 +150,10 @@ export async function analyzeImport(
   if (input.pdf) {
     content.push({ type: "input_file", filename: input.pdf.name, file_data: `data:application/pdf;base64,${input.pdf.base64}` });
   }
-  content.push({ type: "input_text", text: input.text.trim() || "Bitte den Inhalt des PDFs importieren." });
+  for (const img of input.images ?? []) {
+    content.push({ type: "input_image", detail: "high", image_url: `data:${img.mime};base64,${img.base64}` });
+  }
+  content.push({ type: "input_text", text: input.text.trim() || "Bitte den Inhalt der Anhänge importieren." });
 
   const response = await openai().responses.create({
     model: aiModel(),

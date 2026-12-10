@@ -2,7 +2,7 @@
 
 Persönliches **Life Management System**, **Daily Performance Tracker** und **Ziele-Dashboard** –
 mit Prinzipien (Schwerpunkt Ray Dalio), Zitaten, Informationen, Gewohnheiten, Kalender, Abend-Review,
-Analytics, KI-Import aus PDF oder Text und einem KI-gestützten Jahresrückblick.
+Analytics, KI-Import aus PDF, Screenshots oder Text und einem KI-gestützten Jahresrückblick.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui-Komponenten (Radix) ·
 Prisma 6 · PostgreSQL · NextAuth (Auth.js v5) · Recharts · FullCalendar · OpenAI API
@@ -66,7 +66,7 @@ Die Funktionen laufen in Frankfurt (`vercel.json`), nah an der Datenbank. Jeder 
 | **Prinzipien** | CRUD, Kategorie, Tags, Quelle, Favoriten, Suche, Filter (Kategorie/Tag) |
 | **Zitate** | CRUD, Autor, Quelle, Tags, Favoriten, Suche, Filter (Autor/Tag) |
 | **Informationen** | Wissen, das weder Prinzip noch Zitat ist (z. B. Ernährung), nach Themengruppen sortiert; CRUD, Markdown, Tags, Favoriten, Suche, Filter (Thema/Tag) |
-| **KI-Import** | PDF (max. 4 MB) hochladen und/oder Text eingeben → die KI sortiert Prinzipien, Zitate, Performance-Tracking pro Tag (inkl. Schlaf) und Informationen. Vorschau mit Häkchen, Duplikate sind abgewählt; Bewertungen/Kennzahlen ersetzen, Texte werden ergänzt. Auch über Einstellungen → Daten erreichbar |
+| **KI-Import** | PDF hochladen (größer als 4 MB: Text wird im Browser ausgelesen), Screenshots einfügen (Strg+V) und/oder Text eingeben → die KI sortiert Prinzipien, Zitate, Performance-Tracking pro Tag (inkl. Schlaf) und Informationen. Vorschau mit Häkchen, Duplikate sind abgewählt; Bewertungen/Kennzahlen ersetzen, Texte werden ergänzt. Auch über Einstellungen → Daten erreichbar |
 | **Ziele** | Jahres-, Quartals-, Monats-, Wochen-, Tagesziele; Status, Fortschritt (Slider), Zieltermin; Zielhierarchie als Baum (zyklensicher), Ebenen-Übersicht |
 | **Gewohnheiten** | Streaks (aktuell, Bestwert, 30-Tage-Quote), Heatmap der letzten 17 Wochen (klickbar), Kategorien Lesen/Lernen/Sport/Ernährung/Eigene |
 | **Analytics** | 7/30/90/365 Tage: Energie, Stimmung, Produktivität, Schlaf, Checklisten-Erfüllung, Gewohnheiten, Schritte, Gewicht; Vergleich zum Vorzeitraum; Korrelationen (z. B. Schlaf → Energie); Tabellenansicht |

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { useSWRConfig } from "swr";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import {
   CompassIcon,
   FileTextIcon,
   FileUpIcon,
+  ImageIcon,
   InfoIcon,
   LibraryIcon,
   LoaderIcon,
@@ -24,6 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/client";
 import { extractPdfText } from "@/lib/pdf-text";
+import { shrinkImage } from "@/lib/image-resize";
 import { cn } from "@/lib/utils";
 import type { ImportDraft } from "@/lib/types";
 
@@ -31,8 +33,14 @@ import type { ImportDraft } from "@/lib/types";
 // Bilder und Tabellen). Größere PDFs liest der Browser aus und schickt nur den Text.
 const MAX_UPLOAD_MB = 4;
 const MAX_PDF_MB = 50;
-const MAX_TEXT_CHARS = 100_000; // wie in src/lib/services/import.ts
+// Wie in src/lib/services/import.ts (dort serverseitig geprüft):
+const MAX_TEXT_CHARS = 100_000;
+const MAX_IMAGES = 10;
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MB = 1024 * 1024;
+
+const isPdf = (f: File) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
+type Img = { id: string; file: File; url: string };
 
 type Section = "principles" | "quotes" | "days" | "informations";
 const key = (s: Section, i: number) => `${s}:${i}`;
@@ -63,6 +71,7 @@ export default function ImportPage() {
   const { mutate } = useSWRConfig();
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [images, setImages] = useState<Img[]>([]);
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -71,20 +80,59 @@ export default function ImportPage() {
   const [draft, setDraft] = useState<ImportDraft | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const pickFile = (f: File | undefined | null) => {
-    if (!f) return;
-    if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) return toast.error("Bitte eine PDF-Datei wählen.");
-    if (f.size > MAX_PDF_MB * MB) return toast.error(`Das PDF ist zu groß (max. ${MAX_PDF_MB} MB).`);
-    setFile(f);
+  const addFiles = async (list: File[]) => {
+    if (list.length === 0) return;
+    const pdfs = list.filter(isPdf);
+    const imgs = list.filter((f) => IMAGE_TYPES.includes(f.type));
+    if (pdfs.length + imgs.length < list.length) toast.error("Nur PDFs und Bilder (PNG, JPG, WebP, GIF) werden unterstützt.");
+
+    const pdf = pdfs[0];
+    if (pdfs.length > 1) toast.error("Bitte nur ein PDF auf einmal.");
+    if (pdf && pdf.size > MAX_PDF_MB * MB) toast.error(`Das PDF ist zu groß (max. ${MAX_PDF_MB} MB).`);
+    else if (pdf) setFile(pdf);
+
+    const room = MAX_IMAGES - images.length;
+    if (imgs.length > room) toast.error(`Höchstens ${MAX_IMAGES} Bilder auf einmal.`);
+    if (room <= 0 || imgs.length === 0) return;
+    const shrunk = await Promise.all(imgs.slice(0, room).map(shrinkImage));
+    setImages((cur) => [...cur, ...shrunk.map((f) => ({ id: crypto.randomUUID(), file: f, url: URL.createObjectURL(f) }))]);
   };
 
+  const removeImage = (id: string) =>
+    setImages((cur) => {
+      const img = cur.find((i) => i.id === id);
+      if (img) URL.revokeObjectURL(img.url);
+      return cur.filter((i) => i.id !== id);
+    });
+
+  // Screenshots mit Strg+V irgendwo auf der Seite einfügen.
+  const onPaste = useEffectEvent((e: ClipboardEvent) => {
+    const files = Array.from(e.clipboardData?.files ?? []);
+    if (files.length === 0 || analyzing) return;
+    e.preventDefault();
+    void addFiles(files);
+  });
+  useEffect(() => {
+    const handler = (e: ClipboardEvent) => onPaste(e);
+    window.addEventListener("paste", handler);
+    return () => window.removeEventListener("paste", handler);
+  }, []);
+
+  const hasInput = Boolean(text.trim() || file || images.length);
+
   const analyze = async () => {
-    if (!text.trim() && !file) return toast.error("Bitte Text eingeben oder ein PDF hochladen.");
+    if (!hasInput) return toast.error("Bitte Text eingeben, ein PDF oder Bilder hinzufügen.");
+    const pdfAsText = file != null && file.size > MAX_UPLOAD_MB * MB;
+    const uploadBytes = (file && !pdfAsText ? file.size : 0) + images.reduce((n, i) => n + i.file.size, 0);
+    if (uploadBytes > MAX_UPLOAD_MB * MB) {
+      return toast.error(`Die Anhänge sind zusammen zu groß (max. ${MAX_UPLOAD_MB} MB) – bitte in mehreren Durchgängen importieren.`);
+    }
     setAnalyzing(true);
     setDraft(null);
     try {
       const form = new FormData();
-      if (file && file.size > MAX_UPLOAD_MB * MB) {
+      for (const img of images) form.append("images", img.file);
+      if (file && pdfAsText) {
         setReading("PDF wird gelesen…");
         const extracted = await extractPdfText(file, (n, total) => setReading(`PDF wird gelesen… Seite ${n}/${total}`)).finally(() => setReading(null));
         if (!extracted.trim()) {
@@ -152,6 +200,8 @@ export default function ImportPage() {
       setDraft(null);
       setText("");
       setFile(null);
+      images.forEach((i) => URL.revokeObjectURL(i.url));
+      setImages([]);
     } finally {
       setSaving(false);
     }
@@ -161,7 +211,7 @@ export default function ImportPage() {
 
   return (
     <>
-      <PageHeader title="KI-Import" description="PDF hochladen oder Text eingeben – die KI sortiert alles an die richtige Stelle." />
+      <PageHeader title="KI-Import" description="Text eingeben, PDF oder Screenshots hinzufügen – die KI sortiert alles an die richtige Stelle." />
       <div className="grid max-w-3xl gap-4">
         <Card>
           <CardHeader>
@@ -171,7 +221,7 @@ export default function ImportPage() {
             </div>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {/* PDF */}
+            {/* PDF und Bilder */}
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -181,48 +231,77 @@ export default function ImportPage() {
               onDrop={(e) => {
                 e.preventDefault();
                 setDragging(false);
-                pickFile(e.dataTransfer.files[0]);
+                void addFiles(Array.from(e.dataTransfer.files));
               }}
               className={cn(
                 "flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition-colors",
                 dragging ? "border-primary bg-accent" : "hover:bg-accent/50",
               )}
             >
-              {file ? (
-                <div className="flex items-center gap-2 text-sm">
-                  <FileTextIcon className="size-4 text-primary" />
-                  <span className="font-medium">{file.name}</span>
-                  <span className="text-muted-foreground tabular-nums">{(file.size / MB).toFixed(1)} MB</span>
-                  {file.size > MAX_UPLOAD_MB * MB && <Badge variant="soft">wird als Text gelesen</Badge>}
-                  <Button variant="ghost" size="icon-sm" onClick={() => setFile(null)} aria-label="PDF entfernen" disabled={analyzing}>
-                    <XIcon />
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <FileUpIcon className="size-6 text-muted-foreground" />
-                  <p className="text-sm">
-                    PDF hierher ziehen oder{" "}
-                    <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>
-                      auswählen
-                    </button>
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    bis {MAX_UPLOAD_MB} MB inkl. Bilder und Tabellen, größere PDFs (max. {MAX_PDF_MB} MB) werden als Text gelesen
-                  </p>
-                </>
-              )}
+              <FileUpIcon className="size-6 text-muted-foreground" />
+              <p className="text-sm">
+                PDF oder Bilder hierher ziehen,{" "}
+                <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>
+                  auswählen
+                </button>{" "}
+                oder Screenshot mit <kbd className="rounded border bg-muted px-1 font-sans text-xs">Strg</kbd>+
+                <kbd className="rounded border bg-muted px-1 font-sans text-xs">V</kbd> einfügen
+              </p>
+              <p className="text-xs text-muted-foreground">
+                bis {MAX_UPLOAD_MB} MB inkl. Bilder und Tabellen, größere PDFs (max. {MAX_PDF_MB} MB) werden als Text gelesen
+              </p>
               <input
                 ref={fileInput}
                 type="file"
-                accept="application/pdf,.pdf"
+                multiple
+                accept={["application/pdf", ".pdf", ...IMAGE_TYPES].join(",")}
                 className="hidden"
                 onChange={(e) => {
-                  pickFile(e.target.files?.[0]);
+                  void addFiles(Array.from(e.target.files ?? []));
                   e.target.value = "";
                 }}
               />
             </div>
+
+            {(file || images.length > 0) && (
+              <div className="grid gap-3">
+                {file && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <FileTextIcon className="size-4 text-primary" />
+                    <span className="font-medium">{file.name}</span>
+                    <span className="text-muted-foreground tabular-nums">{(file.size / MB).toFixed(1)} MB</span>
+                    {file.size > MAX_UPLOAD_MB * MB && <Badge variant="soft">wird als Text gelesen</Badge>}
+                    <Button variant="ghost" size="icon-sm" onClick={() => setFile(null)} aria-label="PDF entfernen" disabled={analyzing}>
+                      <XIcon />
+                    </Button>
+                  </div>
+                )}
+                {images.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {images.map((img) => (
+                      <div key={img.id} className="group relative size-24 overflow-hidden rounded-md border bg-muted">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- lokale Blob-URL */}
+                        <img src={img.url} alt={img.file.name} className="size-full object-cover" />
+                        <Button
+                          variant="secondary"
+                          size="icon-sm"
+                          onClick={() => removeImage(img.id)}
+                          aria-label={`${img.file.name} entfernen`}
+                          disabled={analyzing}
+                          className="absolute top-1 right-1 size-6 opacity-90 shadow-sm"
+                        >
+                          <XIcon />
+                        </Button>
+                      </div>
+                    ))}
+                    <span className="flex items-center gap-1 self-end text-xs text-muted-foreground">
+                      <ImageIcon className="size-3.5" />
+                      {images.length === 1 ? "1 Bild" : `${images.length} Bilder`}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Text */}
             <Textarea
@@ -239,12 +318,12 @@ export default function ImportPage() {
               }
             />
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={analyze} disabled={analyzing || (!text.trim() && !file)}>
+              <Button onClick={analyze} disabled={analyzing || !hasInput}>
                 {analyzing ? <LoaderIcon className="animate-spin" /> : <SparklesIcon />}
                 {analyzing ? (reading ? "PDF wird gelesen…" : "KI analysiert…") : "Bestätigen"}
               </Button>
               {analyzing && (
-                <span className="text-xs text-muted-foreground tabular-nums">{reading ?? "Das kann bei PDFs bis zu einer Minute dauern."}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{reading ?? "Das kann bei PDFs und Bildern bis zu einer Minute dauern."}</span>
               )}
               {!analyzing && (
                 <span className="text-xs text-muted-foreground">Es wird noch nichts gespeichert – du siehst zuerst eine Vorschau.</span>

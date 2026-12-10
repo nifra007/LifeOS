@@ -88,8 +88,9 @@ Browser (SWR) ──fetch──▶ Route Handler (/api/*) ──▶ route()-Wrap
 - **KI:** `lib/ai.ts` kapselt den OpenAI-Client (Responses API, Standardmodell `gpt-6.2-astra`, über
   `OPENAI_MODEL` änderbar) und übersetzt API-Fehler in verständliche Meldungen.
   - `lib/services/year.ts` sendet alle Reviews des Jahres + Kennzahlen und speichert das Ergebnis in `YearSummary`.
-  - `lib/services/import.ts` schickt PDF (als `input_file`) und Text mit einem strikten JSON-Schema
-    (Structured Outputs). Die Antwort wird mit denselben Zod-Schemas wie die API geprüft, Duplikate und bereits
+  - `lib/services/import.ts` schickt PDF (als `input_file`), Bilder (als `input_image`) und Text mit einem
+    strikten JSON-Schema (Structured Outputs). Wegen Vercels 4,5-MB-Limit pro Request liest der Browser PDFs
+    über 4 MB selbst aus (`lib/pdf-text.ts`, pdf.js) und verkleinert große Bilder (`lib/image-resize.ts`). Die Antwort wird mit denselben Zod-Schemas wie die API geprüft, Duplikate und bereits
     vorhandene Tage werden markiert. Gespeichert wird erst nach der Vorschau, in einer Transaktion.
 
 ### API-Übersicht
