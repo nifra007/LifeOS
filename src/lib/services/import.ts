@@ -69,6 +69,7 @@ Du bekommst Text und/oder ein PDF des Nutzers und sortierst den Inhalt in diese 
    activities, nutrition (was gegessen wurde), learning (was gelernt wurde), thoughts (Erkenntnisse).
    symptoms: kurze Begriffe wie "Kopfschmerzen", "Müdigkeit"; Details in symptomsNotes.
    water in Litern, steps, weight in kg, bodyFat in %, restingHr in bpm.
+   Werte, die in einem Zahlenfeld stehen, nicht zusätzlich in Textfeldern wiederholen.
 4. informations – Wissen, das weder Prinzip noch Zitat noch Tagesdaten ist (z. B. Fakten zu
    Ernährung, Training, Gesundheit, Finanzen). topic = Themengruppe, bevorzugt eine vorhandene:
    ${topics.length ? topics.join(", ") : "(noch keine)"}; sonst ein neues kurzes Thema wie "Ernährung".
