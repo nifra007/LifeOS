@@ -23,10 +23,16 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/client";
+import { extractPdfText } from "@/lib/pdf-text";
 import { cn } from "@/lib/utils";
 import type { ImportDraft } from "@/lib/types";
 
-const MAX_PDF_MB = 4;
+// Bis 4 MB geht das PDF selbst an die KI (Vercel erlaubt max. 4,5 MB pro Request, die KI sieht dann auch
+// Bilder und Tabellen). Größere PDFs liest der Browser aus und schickt nur den Text.
+const MAX_UPLOAD_MB = 4;
+const MAX_PDF_MB = 50;
+const MAX_TEXT_CHARS = 100_000; // wie in src/lib/services/import.ts
+const MB = 1024 * 1024;
 
 type Section = "principles" | "quotes" | "days" | "informations";
 const key = (s: Section, i: number) => `${s}:${i}`;
@@ -60,6 +66,7 @@ export default function ImportPage() {
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [reading, setReading] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<ImportDraft | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -67,7 +74,7 @@ export default function ImportPage() {
   const pickFile = (f: File | undefined | null) => {
     if (!f) return;
     if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) return toast.error("Bitte eine PDF-Datei wählen.");
-    if (f.size > MAX_PDF_MB * 1024 * 1024) return toast.error(`Das PDF ist zu groß (max. ${MAX_PDF_MB} MB).`);
+    if (f.size > MAX_PDF_MB * MB) return toast.error(`Das PDF ist zu groß (max. ${MAX_PDF_MB} MB).`);
     setFile(f);
   };
 
@@ -77,8 +84,22 @@ export default function ImportPage() {
     setDraft(null);
     try {
       const form = new FormData();
-      form.set("text", text);
-      if (file) form.set("file", file);
+      if (file && file.size > MAX_UPLOAD_MB * MB) {
+        setReading("PDF wird gelesen…");
+        const extracted = await extractPdfText(file, (n, total) => setReading(`PDF wird gelesen… Seite ${n}/${total}`)).finally(() => setReading(null));
+        if (!extracted.trim()) {
+          throw new Error(`Im PDF ist kein Text auslesbar (vermutlich gescannt). Bitte auf unter ${MAX_UPLOAD_MB} MB verkleinern, dann liest die KI es direkt.`);
+        }
+        let combined = `${text.trim() ? `${text.trim()}\n\n` : ""}Inhalt aus dem PDF „${file.name}“:\n\n${extracted}`;
+        if (combined.length > MAX_TEXT_CHARS) {
+          combined = combined.slice(0, MAX_TEXT_CHARS);
+          toast.warning(`Das PDF ist sehr lang – nur die ersten ${MAX_TEXT_CHARS.toLocaleString("de-DE")} Zeichen werden ausgewertet.`);
+        }
+        form.set("text", combined);
+      } else {
+        form.set("text", text);
+        if (file) form.set("file", file);
+      }
       const res = await fetch("/api/import/analyze", { method: "POST", body: form });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? `Fehler ${res.status}`);
@@ -171,7 +192,8 @@ export default function ImportPage() {
                 <div className="flex items-center gap-2 text-sm">
                   <FileTextIcon className="size-4 text-primary" />
                   <span className="font-medium">{file.name}</span>
-                  <span className="text-muted-foreground tabular-nums">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
+                  <span className="text-muted-foreground tabular-nums">{(file.size / MB).toFixed(1)} MB</span>
+                  {file.size > MAX_UPLOAD_MB * MB && <Badge variant="soft">wird als Text gelesen</Badge>}
                   <Button variant="ghost" size="icon-sm" onClick={() => setFile(null)} aria-label="PDF entfernen" disabled={analyzing}>
                     <XIcon />
                   </Button>
@@ -185,7 +207,9 @@ export default function ImportPage() {
                       auswählen
                     </button>
                   </p>
-                  <p className="text-xs text-muted-foreground">max. {MAX_PDF_MB} MB</p>
+                  <p className="text-xs text-muted-foreground">
+                    bis {MAX_UPLOAD_MB} MB inkl. Bilder und Tabellen, größere PDFs (max. {MAX_PDF_MB} MB) werden als Text gelesen
+                  </p>
                 </>
               )}
               <input
@@ -217,9 +241,11 @@ export default function ImportPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Button onClick={analyze} disabled={analyzing || (!text.trim() && !file)}>
                 {analyzing ? <LoaderIcon className="animate-spin" /> : <SparklesIcon />}
-                {analyzing ? "KI analysiert…" : "Bestätigen"}
+                {analyzing ? (reading ? "PDF wird gelesen…" : "KI analysiert…") : "Bestätigen"}
               </Button>
-              {analyzing && <span className="text-xs text-muted-foreground">Das kann bei PDFs bis zu einer Minute dauern.</span>}
+              {analyzing && (
+                <span className="text-xs text-muted-foreground tabular-nums">{reading ?? "Das kann bei PDFs bis zu einer Minute dauern."}</span>
+              )}
               {!analyzing && (
                 <span className="text-xs text-muted-foreground">Es wird noch nichts gespeichert – du siehst zuerst eine Vorschau.</span>
               )}
